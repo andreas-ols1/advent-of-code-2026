@@ -1,65 +1,63 @@
 advent_of_code::solution!(1);
 use ::std::collections::HashMap;
-use std::{cmp::Reverse, collections::BinaryHeap};
+use std::collections::BinaryHeap;
 
-pub fn part_one(input: &str) -> Option<u64> {
-    let nums = input
-        .trim()
-        .split("\n")
-        .map(|i: &str| i.parse::<usize>().unwrap());
+pub fn preprocess_day(s: &str) -> impl Iterator<Item = usize> {
+    s.trim().split("\n").map(|i| i.parse::<usize>().unwrap())
+}
+
+pub fn count_occurences(nums: impl Iterator<Item = usize>) -> HashMap<usize, usize> {
     let mut counts: HashMap<usize, usize> = HashMap::new();
-
     for i in nums {
         *counts.entry(i).or_default() += 1;
     }
+    counts
+}
 
-    let mut heap: BinaryHeap<(usize, usize)> = BinaryHeap::new();
-
-    for (k, v) in counts.iter() {
-        heap.push((*v, *k));
-    }
-
-    let mut top_3: Vec<usize> = Vec::new();
-    for _ in 0..3 {
-        let el = heap.pop();
-        top_3.push(el.unwrap().1);
-    }
-
+pub fn product(nums: &Vec<usize>) -> usize {
     let mut prod: usize = 1;
-    for num in top_3 {
-        prod *= num
+    for x in nums {
+        prod *= x;
     }
+    prod
+}
 
+pub fn heapify_by_value(entries: HashMap<usize, usize>, min: bool) -> BinaryHeap<(usize, usize)> {
+    let mut heap = BinaryHeap::new();
+    for (k, v) in entries.iter() {
+        if !min {
+            heap.push((*v, *k))
+        } else {
+            heap.push((usize::MAX - *v, *k));
+        }
+    }
+    heap
+}
+
+pub fn top_k(k: usize, heap: &mut BinaryHeap<(usize, usize)>) -> Vec<usize> {
+    let mut top_k = Vec::new();
+    for _ in 0..k {
+        let el = heap.pop();
+        top_k.push(el.unwrap().1);
+    }
+    top_k
+}
+
+pub fn part_one(input: &str) -> Option<u64> {
+    let nums = preprocess_day(input);
+    let counts: HashMap<usize, usize> = count_occurences(nums);
+    let mut heap = heapify_by_value(counts, false);
+    let top_3 = top_k(3, &mut heap);
+    let prod = product(&top_3);
     Some(prod as u64)
 }
 
 pub fn part_two(input: &str) -> Option<u64> {
-    let nums = input
-        .trim()
-        .split("\n")
-        .map(|i: &str| i.parse::<usize>().unwrap());
-    let mut counts: HashMap<usize, usize> = HashMap::new();
-
-    for i in nums {
-        *counts.entry(i).or_default() += 1;
-    }
-
-    let mut heap: BinaryHeap<Reverse<(usize, usize)>> = BinaryHeap::new();
-    for (k, v) in counts.iter() {
-        heap.push(Reverse((*v, *k)));
-    }
-
-    let mut bottom_3: Vec<usize> = Vec::new();
-    for _ in 0..3 {
-        let el: Option<Reverse<(usize, usize)>> = heap.pop();
-        bottom_3.push(el.unwrap().0.1);
-    }
-
-    let mut prod: usize = 1;
-    for num in bottom_3 {
-        prod *= num
-    }
-
+    let nums = preprocess_day(input);
+    let counts: HashMap<usize, usize> = count_occurences(nums);
+    let mut heap = heapify_by_value(counts, true);
+    let bottom_3 = top_k(3, &mut heap);
+    let prod = product(&bottom_3);
     Some(prod as u64)
 }
 
